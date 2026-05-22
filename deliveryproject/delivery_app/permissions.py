@@ -31,7 +31,7 @@ class OwnerReadOnly(permissions.BasePermission):
 
 class OwnerForReviews(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
-        if obj.product.store.owner == request.user:
+        if obj.product.store.owner == request.user or request.user.user_role == 'клиент':
             return True
 
 
@@ -41,16 +41,16 @@ class OwnerForOrders(permissions.BasePermission):
             return True
 
 
-class ClientForReviews(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user.user_role == 'клиент'
+# class ClientForReviews(permissions.BasePermission):
+#     def has_permission(self, request, view):
+#         return request.user.user_role == 'клиент'
 
 
 class CourierForOrders(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.user_role == 'курьер'
     def has_object_permission(self, request, view, obj):
-        return obj.status in ["Ожидает обработки", "В процессе доставки"]
+        return obj.status in ["pending", "delivered"]
 
 
 class UpdateOrderStatus(permissions.BasePermission):
@@ -63,3 +63,8 @@ class CourierForReviews(permissions.BasePermission):
         return request.user.user_role == 'курьер'
     def has_object_permission(self, request, view, obj):
         return obj.courier == request.user
+
+
+class CheckCourier(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.user_role == 'курьер'

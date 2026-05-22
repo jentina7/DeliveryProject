@@ -1,6 +1,7 @@
 from django.contrib import admin
 from .models import *
 from modeltranslation.admin import TranslationAdmin, TranslationInlineModelAdmin
+from nested_inline.admin import NestedStackedInline, NestedModelAdmin
 
 
 class ContactInfoInline(admin.TabularInline):
@@ -8,13 +9,19 @@ class ContactInfoInline(admin.TabularInline):
     extra = 1
 
 
-class ProductInline(TranslationInlineModelAdmin, admin.TabularInline):
+class ProductInline(TranslationInlineModelAdmin, NestedStackedInline):
     model = Product
     extra = 1
 
 
-class ProductComboInline(TranslationInlineModelAdmin, admin.TabularInline):
-    model = ProductCombo
+class StoreMenuInline(TranslationInlineModelAdmin, NestedStackedInline):
+    model = StoreMenu
+    extra = 1
+    inlines = [ProductInline]
+
+
+class AddressInline(TranslationInlineModelAdmin, admin.TabularInline):
+    model = Address
     extra = 1
 
 
@@ -32,8 +39,9 @@ class AllAdmin(TranslationAdmin):
 
 
 @admin.register(Store)
-class StoreAdmin(TranslationAdmin):
-    inlines = [ContactInfoInline, ProductInline, ProductComboInline]
+class StoreAdmin(TranslationAdmin, NestedModelAdmin):
+    inlines = [ContactInfoInline, AddressInline, StoreMenuInline]
+
     class Media:
         js = (
             'http://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js',

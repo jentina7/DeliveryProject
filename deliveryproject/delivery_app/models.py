@@ -11,6 +11,7 @@ class UserProfile(AbstractUser):
         ('курьер', 'курьер')
     )
     user_role = models.CharField(max_length=16, choices=ROLE_CHOICES, default='клиент')
+    registered_date =  models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f" {self.first_name} - {self.last_name}"
@@ -27,9 +28,9 @@ class Store(models.Model):
     store_name = models.CharField(max_length=32)
     store_image = models.ImageField(upload_to="store_images/")
     category = models.ForeignKey(Category, on_delete=models.CASCADE)
-    address = models.CharField(max_length=64)
     description = models.TextField()
     owner = models.ForeignKey(UserProfile, on_delete=models.CASCADE)
+    created_date =  models.DateField(auto_now_add=True)
 
     def __str__(self):
         return self.store_name
@@ -44,9 +45,12 @@ class Store(models.Model):
         total = self.store_review.all()
         if total.exists():
             if total.count() > 3:
-                return "+3"
+                return "+4"
             return total.count()
         return 0
+
+    # def get_count_people(self):
+    #     return self.store_review.count()
 
     def get_count_good_grade(self):
         total = self.store_review.all()
@@ -61,34 +65,43 @@ class Store(models.Model):
 
 
 class ContactInfo(models.Model):
+    contact_name = models.CharField(max_length=30)
     contact_info = PhoneNumberField()
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="contacts")
 
     def __str__(self):
-        return f"{self.store} - {self.contact_info}"
+        return f"{self.contact_name} - {self.contact_info}"
+
+
+class Address(models.Model):
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="address")
+    address = models.CharField(max_length=50)
+
+    def __str__(self):
+        return self.address
+
+
+class StoreMenu(models.Model):
+    menu_name = models.CharField(max_length=32, unique=True)
+    menu_image = models.ImageField(upload_to="combo_images/")
+    store = models.ForeignKey(Store, related_name="store_menu", on_delete=models.CASCADE)
+    # price = models.PositiveIntegerField()
+    # description = models.TextField()
+
+    def __str__(self):
+        return self.menu_name
 
 
 class Product(models.Model):
     product_name = models.CharField(max_length=32)
     product_image = models.ImageField(upload_to="product_images/")
-    store = models.ForeignKey(Store, related_name="products", on_delete=models.CASCADE)
+    store_menu = models.ForeignKey(StoreMenu, related_name="menu_products", on_delete=models.CASCADE)
     price = models.PositiveIntegerField()
     description = models.TextField()
     quantity = models.PositiveSmallIntegerField(default=1)
 
     def __str__(self):
         return self.product_name
-
-
-class ProductCombo(models.Model):
-    combo_name = models.CharField(max_length=32, unique=True)
-    combo_image = models.ImageField(upload_to="combo_images/")
-    store = models.ForeignKey(Store, related_name="product_combo", on_delete=models.CASCADE)
-    price = models.PositiveIntegerField()
-    description = models.TextField()
-
-    def __str__(self):
-        return self.combo_name
 
 
 class Cart(models.Model):
@@ -111,13 +124,12 @@ class Order(models.Model):
     client = models.ForeignKey(UserProfile, related_name="orders", on_delete=models.CASCADE)
     cart = models.ForeignKey(Cart, on_delete=models.CASCADE)
     STATUS_CHOICES = (
-        ("Ожидает обработки", "Ожидает обработки"),
-        ("В процессе доставки", "В процессе доставки"),
-        ("Доставлен", "Доставлен"),
-        ("Отменен", "Отменен")
+        ("pending", "pending"),
+        ("delivered", "delivered"),
+        ("canceled", "canceled")
     )
-    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default="Ожидает обработки", null=True, blank=True)
-    delivery_address = models.CharField(max_length=64)
+    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default="pending", null=True, blank=True)
+    delivery_address = models.TextField()
     courier = models.ForeignKey(UserProfile, related_name="couriers", on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -129,10 +141,10 @@ class Courier(models.Model):
     user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name="courier")
     current_orders = models.ForeignKey(Order, related_name="couriers", on_delete=models.CASCADE)
     STATUS_CHOICES = (
-        ("доступен", "доступен"),
-        ("занят", "занят")
+        ("available", "available"),
+        ("busy", "busy")
     )
-    status_courier = models.CharField(max_length=16, choices=STATUS_CHOICES, default="доступен")
+    status_courier = models.CharField(max_length=16, choices=STATUS_CHOICES)
 
     def __str__(self):
         return f" {self.user} - {self.status_courier}"
